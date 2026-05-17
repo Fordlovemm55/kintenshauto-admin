@@ -15,7 +15,8 @@ export default async function UsersPage() {
     return <p className="text-red-600">Error loading users: {error.message}</p>;
   }
 
-  // Get device claim info per user
+  // Get device claim info per user — run in parallel with listUsers when possible.
+  // listUsers must come first since we need the user_ids for the IN filter.
   const userIds = list.users.map(u => u.id);
   const { data: devices } = userIds.length
     ? await admin.from('user_devices').select('user_id, device_label, last_seen_at').in('user_id', userIds)

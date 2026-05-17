@@ -2,7 +2,6 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
 
 export async function signIn(formData: FormData) {
   const email = String(formData.get('email') || '').trim();
@@ -26,7 +25,8 @@ export async function signIn(formData: FormData) {
     return { error: 'Account is not an admin' };
   }
 
-  revalidatePath('/', 'layout');
+  // No revalidatePath needed — redirect triggers a fresh render of /users
+  // which will pick up the new session cookies set by signInWithPassword.
   redirect('/users');
 }
 

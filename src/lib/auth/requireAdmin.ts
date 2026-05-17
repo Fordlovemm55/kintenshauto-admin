@@ -1,7 +1,11 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
+import { cache } from 'react';
 
-export async function requireAdmin() {
+// React cache() dedupes the getUser() call across server components rendered
+// in the same request — layout + page both call requireAdmin() but only one
+// network round-trip to Supabase happens per render.
+export const requireAdmin = cache(async () => {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
 
@@ -17,4 +21,4 @@ export async function requireAdmin() {
   }
 
   return { user, supabase };
-}
+});

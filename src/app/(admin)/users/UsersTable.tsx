@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { resetDevice, suspendUser, unsuspendUser, deleteUser } from './actions';
+import { resetDevice, banUser, unbanUser, deleteUser } from './actions';
 
 interface User {
   id: string;
@@ -50,7 +50,7 @@ export function UsersTable({ users }: { users: User[] }) {
             </TableCell>
             <TableCell>
               {u.banned_until
-                ? <Badge variant="destructive">Suspended</Badge>
+                ? <Badge variant="destructive">Banned</Badge>
                 : <Badge variant="outline">Active</Badge>}
             </TableCell>
             <TableCell className="text-sm text-slate-600">
@@ -72,11 +72,17 @@ export function UsersTable({ users }: { users: User[] }) {
                     Reset device
                   </DropdownMenuItem>
                   {u.banned_until
-                    ? <DropdownMenuItem onClick={() => handleAction(() => unsuspendUser(u.id))}>
-                        Unsuspend
+                    ? <DropdownMenuItem onClick={() => handleAction(() => unbanUser(u.id))}>
+                        Unban
                       </DropdownMenuItem>
-                    : <DropdownMenuItem onClick={() => handleAction(() => suspendUser(u.id))}>
-                        Suspend
+                    : <DropdownMenuItem
+                        className="text-red-600"
+                        onClick={() => {
+                          if (confirm(`Ban ${u.email}? They will be signed out immediately and unable to log in.`)) {
+                            handleAction(() => banUser(u.id));
+                          }
+                        }}>
+                        Ban
                       </DropdownMenuItem>}
                   <DropdownMenuItem
                     className="text-red-600"

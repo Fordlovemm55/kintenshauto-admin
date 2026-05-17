@@ -4,26 +4,29 @@ import { requireAdmin } from '@/lib/auth/requireAdmin';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
 
-export async function suspendUser(userId: string) {
+export async function banUser(userId: string) {
   await requireAdmin();
   const admin = createAdminClient();
   // ban_duration='876000h' = 100 years = effectively permanent
   const { error } = await admin.auth.admin.updateUserById(userId, { ban_duration: '876000h' });
   if (error) throw error;
+  // Also kick any active device — DELETE on user_devices triggers the desktop
+  // app's Realtime postgres_changes listener, which logs out + returns to login.
+  await admin.from('user_devices').delete().eq('user_id', userId);
   await admin.from('audit_log').insert({
-    user_id: userId, event: 'admin_suspend_user',
-    detail_json: { by: 'admin' }
+    user_id: userId, event: 'admin_ban_user',
+    detail_json: { by: 'admin', duration: 'permanent' }
   });
   revalidatePath('/users');
 }
 
-export async function unsuspendUser(userId: string) {
+export async function unbanUser(userId: string) {
   await requireAdmin();
   const admin = createAdminClient();
   const { error } = await admin.auth.admin.updateUserById(userId, { ban_duration: 'none' });
   if (error) throw error;
   await admin.from('audit_log').insert({
-    user_id: userId, event: 'admin_unsuspend_user', detail_json: { by: 'admin' }
+    user_id: userId, event: 'admin_unban_user', detail_json: { by: 'admin' }
   });
   revalidatePath('/users');
 }

@@ -22,13 +22,22 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  // This refreshes the session if expired
-  await supabase.auth.getUser();
+  // getSession() reads the cookie locally and only calls the refresh endpoint
+  // when the access token is actually expired (~hourly). Server components
+  // still call getUser() through requireAdmin() for the real auth check, so
+  // skipping the network round-trip here is safe.
+  await supabase.auth.getSession();
   return response;
 }
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    // Only protected routes + login (for cookie refresh after sign-in).
+    // Skip root /, _next, static assets, api — they don't need session refresh.
+    '/users/:path*',
+    '/sessions/:path*',
+    '/versions/:path*',
+    '/audit/:path*',
+    '/login',
   ],
 };
